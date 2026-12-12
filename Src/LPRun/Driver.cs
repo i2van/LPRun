@@ -18,7 +18,7 @@ using static LPRun.LPRunException;
 namespace LPRun;
 
 /// <summary>
-/// Provides method for the LINQPad driver installation.
+/// Provides methods for installing the LINQPad driver.
 /// </summary>
 public static class Driver
 {
@@ -29,7 +29,7 @@ public static class Driver
     /// <param name="files">The LINQPad driver files.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
-    /// This shows how to install the LINQPad driver and specify the driver dependencies JSON (use InstallWithDepsJson instead):
+    /// This shows how to install the LINQPad driver and specify the driver dependencies JSON (or use InstallWithDepsJson instead):
     /// <code>
     /// Driver.Install(
     ///     // The directory to copy driver files to.
@@ -56,7 +56,7 @@ public static class Driver
 
             if (!files.Any())
             {
-                throw new ArgumentException("At least one file should be specified", nameof(files));
+                throw new ArgumentException("At least one file must be specified.", nameof(files));
             }
 
             Array.ForEach(files, CopyFile);
@@ -84,8 +84,8 @@ public static class Driver
     /// Installs the LINQPad driver with the driver dependencies JSON and related driver files.
     /// </summary>
     /// <param name="driverDir">The directory to copy driver <paramref name="files"/> to.</param>
-    /// <param name="driverFileName">The directory to copy driver <paramref name="files"/> to.</param>
-    /// <param name="testsFolderPath">The test folder path which resides into the driver build folder.</param>
+    /// <param name="driverFileName">The driver file name.</param>
+    /// <param name="testsFolderPath">The test folder path that resides in the driver build folder.</param>
     /// <param name="files">The LINQPad driver files.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
@@ -94,7 +94,7 @@ public static class Driver
     /// Driver.Install(
     ///     // The directory to copy driver files to.
     ///     "CsvLINQPadDriver",
-    ///     // The LINQPad driver files.
+    ///     // The LINQPad driver file name.
     ///     "CsvLINQPadDriver.dll",
     ///     // The test folder path.
     ///     "Tests"
@@ -108,19 +108,19 @@ public static class Driver
     /// Installs the LINQPad driver with the driver dependencies JSON and related driver files.
     /// </summary>
     /// <param name="driverDir">The directory to copy driver <paramref name="files"/> to.</param>
-    /// <param name="driverFileName">The directory to copy driver <paramref name="files"/> to.</param>
-    /// <param name="getDepsJsonFileFullPath">The function which returns the absolute driver dependencies JSON path based on the tests build folder path.</param>
+    /// <param name="driverFileName">The driver file name.</param>
+    /// <param name="getDepsJsonFileFullPath">The function that returns the absolute driver dependencies JSON path based on the test build folder path.</param>
     /// <param name="files">The LINQPad driver files.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
-    /// This shows how to install the LINQPad driver with the driver dependencies JSON (this does the same thing as overloaded method):
+    /// This shows how to install the LINQPad driver with the driver dependencies JSON (this does the same thing as the overloaded method):
     /// <code>
     /// Driver.Install(
     ///     // The directory to copy driver files to.
     ///     "CsvLINQPadDriver",
-    ///     // The LINQPad driver files.
+    ///     // The LINQPad driver file name.
     ///     "CsvLINQPadDriver.dll",
-    ///     // The function which returns the absolute driver dependencies JSON path.
+    ///     // The function that returns the absolute driver dependencies JSON path.
     ///     baseDir => baseDir.Replace("Tests", string.Empty, StringComparison.OrdinalIgnoreCase)
     /// );
     /// </code>
@@ -129,12 +129,12 @@ public static class Driver
         Install(driverDir, [..files, driverFileName, GetDepsJsonRelativePath(driverFileName, getDepsJsonFileFullPath)]);
 
     /// <summary>
-    /// Ensures that there is no driver is installed via NuGet. Throws <see cref="LPRunException"/> exception otherwise.
+    /// Ensures that the driver is not installed via NuGet. Throws an <see cref="LPRunException"/> otherwise.
     /// </summary>
-    /// <param name="driverDir">The driver directory. The file search patterns are allowed; it might be useful for looking for signed drivers.</param>
-    /// <exception cref="LPRunException">Thrown when driver has been installed via NuGet.</exception>
+    /// <param name="driverDir">The driver directory. File search patterns are allowed, which might be useful for finding signed drivers.</param>
+    /// <exception cref="LPRunException">Thrown when the driver has been installed via NuGet.</exception>
     /// <example>
-    /// This shows how to verify that driver is not installed via NuGet:
+    /// This shows how to verify that the driver is not installed via NuGet:
     /// <code>
     /// Driver.EnsureNotInstalledViaNuGet("CsvLINQPadDriver*");
     /// </code>
@@ -151,7 +151,7 @@ public static class Driver
 
                 if (GetDirectories(path, driverDir).Any())
                 {
-                    throw new LPRunException($@"""{driverDir}"" has been installed via NuGet under ""{path}"". LPRun will use it instead of local one. Please uninstall the driver via LINQPad or delete it manually. You can also remove call of {nameof(EnsureNotInstalledViaNuGet)} if this is intended");
+                    throw new LPRunException($@"""{driverDir}"" has been installed via NuGet under ""{path}"". LPRun will use it instead of the local one. Please uninstall the driver via LINQPad or delete it manually. You can also remove the call to {nameof(EnsureNotInstalledViaNuGet)} if this is intended.");
                 }
             }
             catch (Exception e) when(e is not LPRunException)

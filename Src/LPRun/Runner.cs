@@ -15,7 +15,7 @@ using static LPRun.LPRunException;
 namespace LPRun;
 
 /// <summary>
-/// Provides method for executing the LINQPad script.
+/// Provides methods for executing the LINQPad script.
 /// </summary>
 public static class Runner
 {
@@ -38,25 +38,25 @@ public static class Runner
     public sealed record Result(string Output, string Error, int ExitCode)
     {
         /// <summary>
-        /// Indicates that operation completed successfully.
+        /// Indicates whether the operation completed successfully.
         /// </summary>
         public bool Success => string.IsNullOrWhiteSpace(Error) && ExitCode == 0;
     }
 
     /// <summary>
-    /// The number of times to retry the operation on error and timeout between tries.
+    /// The number of times to retry the operation on error and the timeout between tries.
     /// </summary>
     /// <param name="Times">The number of times to retry the operation.</param>
     /// <param name="Timeout">The timeout between tries.</param>
     public sealed record RetryOnError(int? Times = null, TimeSpan? Timeout = null);
 
     /// <summary>
-    /// Executes LINQPad script using LPRun with optional timeout specified and LPRun command-line options.
+    /// Executes the LINQPad script using LPRun with an optional timeout and LPRun command-line options.
     /// </summary>
     /// <param name="linqFile">The LINQPad script file to execute.</param>
-    /// <param name="waitForExit">The LINQPad script execution timeout. 1 minute is the default.</param>
-    /// <param name="retryOnError">The number of times to retry the operation on error and timeout between tries.</param>
-    /// <param name="commandLineOptions">The additional <a href="https://www.linqpad.net/lprun.aspx">LPRun command-line</a> options. See <see cref="Options">options</see> class for details.</param>
+    /// <param name="waitForExit">The LINQPad script execution timeout. The default is 1 minute.</param>
+    /// <param name="retryOnError">The number of times to retry the operation on error and the timeout between tries.</param>
+    /// <param name="commandLineOptions">The additional <a href="https://www.linqpad.net/lprun.aspx">LPRun command-line</a> options. See the <see cref="Options"/> class for details.</param>
     /// <returns>The LINQPad script execution <see cref="Result"/>.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <seealso href="https://www.linqpad.net/lprun.aspx">LINQPad Command-Line and Scripting</seealso>
@@ -64,12 +64,12 @@ public static class Runner
         ExecuteInternalAsync(true, linqFile, waitForExit, retryOnError, commandLineOptions).GetAwaiter().GetResult();
 
     /// <summary>
-    /// Executes LINQPad script using LPRun with optional timeout specified and LPRun command-line options.
+    /// Executes the LINQPad script using LPRun with an optional timeout and LPRun command-line options.
     /// </summary>
     /// <param name="linqFile">The LINQPad script file to execute.</param>
-    /// <param name="waitForExit">The LINQPad script execution timeout. 1 minute is the default.</param>
-    /// <param name="retryOnError">The number of times to retry the operation on error and timeout between tries.</param>
-    /// <param name="commandLineOptions">The additional <a href="https://www.linqpad.net/lprun.aspx">LPRun command-line</a> options. See <see cref="Options">options</see> class for details.</param>
+    /// <param name="waitForExit">The LINQPad script execution timeout. The default is 1 minute.</param>
+    /// <param name="retryOnError">The number of times to retry the operation on error and the timeout between tries.</param>
+    /// <param name="commandLineOptions">The additional <a href="https://www.linqpad.net/lprun.aspx">LPRun command-line</a> options. See the <see cref="Options"/> class for details.</param>
     /// <returns>A task that represents the asynchronous LINQPad script execution <see cref="Result"/>.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <seealso href="https://www.linqpad.net/lprun.aspx">LINQPad Command-Line and Scripting</seealso>
@@ -152,7 +152,7 @@ public static class Runner
 
             process.Kill();
 
-            throw new TimeoutException($"LPRun timed out after {waitForExit}");
+            throw new TimeoutException($"LPRun timed out after {waitForExit}.");
 
             string GetArguments() =>
                 $@"-fx={FrameworkInfo.Version.Major}.{FrameworkInfo.Version.Minor} ""{GetFullPath(linqFile)}"" {string.Join(' ', commandLineOptions)}";

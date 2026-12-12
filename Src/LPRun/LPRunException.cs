@@ -52,7 +52,7 @@ public class LPRunException : Exception
     }
 
     /// <summary>
-    /// Rethrows the exception thrown by <paramref name="action"/> as <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
+    /// Rethrows the exception thrown by <paramref name="action"/> as an <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
     /// </summary>
     /// <param name="action">The <see cref="Action"/> to execute.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
@@ -69,11 +69,11 @@ public class LPRunException : Exception
     }
 
     /// <summary>
-    /// Rethrows the exception thrown by <paramref name="func"/> as <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
+    /// Rethrows the exception thrown by <paramref name="func"/> as an <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
     /// </summary>
     /// <typeparam name="TResult">The <paramref name="func"/> result type.</typeparam>
     /// <param name="func">The <see cref="Func{T}"/> to execute.</param>
-    /// <returns>The result of <see cref="Func{T}"/> call.</returns>
+    /// <returns>The result of the <see cref="Func{T}"/> call.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     internal static TResult Wrap<TResult>(Func<TResult> func)
     {
@@ -88,11 +88,11 @@ public class LPRunException : Exception
     }
 
     /// <summary>
-    /// Rethrows the exception thrown by asynchronous <paramref name="func"/> as <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
+    /// Rethrows the exception thrown by the asynchronous <paramref name="func"/> as an <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
     /// </summary>
     /// <typeparam name="TResult">The <paramref name="func"/> result type.</typeparam>
-    /// <param name="func">The asynchronous <see cref="Func{T}"/> where TResult is a <see cref="Task{T}"/> to execute.</param>
-    /// <returns>A task that represents the asynchronous result of <see cref="Func{T}"/> call.</returns>
+    /// <param name="func">The asynchronous <see cref="Func{T}"/> to execute, where TResult is a <see cref="Task{T}"/>.</param>
+    /// <returns>A task that represents the asynchronous result of the <see cref="Func{T}"/> call.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     internal static async Task<TResult> WrapAsync<TResult>(Func<Task<TResult>> func)
     {

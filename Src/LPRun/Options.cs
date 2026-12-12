@@ -16,18 +16,18 @@ public static class Options
     public static class Compilation
     {
         /// <summary>
-        /// Switch enables compiler optimizations. This incurs the usual trade-off: slightly faster execution with compute-intensive code in exchange for less accurate error reporting.
+        /// Enables compiler optimizations. This incurs the usual trade-off: slightly faster execution with compute-intensive code in exchange for less accurate error reporting.
         /// </summary>
         public const string Optimize        = "-optimize";
 
         /// <summary>
-        /// Switch outputs compiler warnings. Warnings are written to stderr <see cref="Console.Error"/>.
+        /// Outputs compiler warnings. Warnings are written to stderr (<see cref="Console.Error"/>).
         /// </summary>
-        /// <remarks>As warnings are written to stderr LPRun execution will fail in case of any.</remarks>
+        /// <remarks>As warnings are written to stderr, LPRun execution will fail if there are any.</remarks>
         public const string OutputWarnings  = "-warn";
 
         /// <summary>
-        /// Switch tells LPRun to check that the query will compile, without actually running anything.
+        /// Tells LPRun to check that the query compiles without actually running anything.
         /// </summary>
         public const string CompileOnly      = "-compileonly";
     }
@@ -38,68 +38,68 @@ public static class Options
     public static class NuGet
     {
         /// <summary>
-        /// Switch forces NuGet download (update).
+        /// Forces NuGet packages to be downloaded (updated).
         /// </summary>
         /// <remarks>
-        /// LPRrun will automatically download the required NuGet packages and dependencies upon first execution.
+        /// LPRun will automatically download the required NuGet packages and dependencies upon first execution.
         /// </remarks>
         public const string ForceDownload    = "-nunuget";
     }
 
     /// <summary>
-    /// Defines script language.
+    /// Defines the script language options.
     /// </summary>
     public static class Lang
     {
         private const string Switch          = "-lang=";
 
         /// <summary>
-        /// Script is C# expression.
+        /// The script is a C# expression.
         /// </summary>
         public const string Expression       = $"{Switch}Expression";
 
         /// <summary>
-        /// Script is C# statements.
+        /// The script consists of C# statements.
         /// </summary>
         public const string Statements       = $"{Switch}Statements";
 
         /// <summary>
-        /// Script is C# program.
+        /// The script is a C# program.
         /// </summary>
         public const string Program          = $"{Switch}Program";
 
         /// <summary>
-        /// Script is VB expression.
+        /// The script is a VB expression.
         /// </summary>
         public const string VBExpression     = $"{Switch}VBExpression";
 
         /// <summary>
-        /// Script is VB statements.
+        /// The script consists of VB statements.
         /// </summary>
         public const string VBStatements     = $"{Switch}VBStatements";
 
         /// <summary>
-        /// Script is VB program.
+        /// The script is a VB program.
         /// </summary>
         public const string VBProgram        = $"{Switch}VBProgram";
 
         /// <summary>
-        /// Script is F# expression.
+        /// The script is an F# expression.
         /// </summary>
         public const string FSharpExpression = $"{Switch}FSharpExpression";
 
         /// <summary>
-        /// Script is F# program.
+        /// The script is an F# program.
         /// </summary>
         public const string FSharpProgram    = $"{Switch}FSharpProgram";
 
         /// <summary>
-        /// Script is SQL.
+        /// The script is SQL.
         /// </summary>
         public const string SQL              = $"{Switch}SQL";
 
         /// <summary>
-        /// Script is ESQL.
+        /// The script is ESQL.
         /// </summary>
         public const string ESQL             = $"{Switch}ESQL";
     }

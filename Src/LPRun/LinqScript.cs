@@ -14,25 +14,25 @@ using static LPRun.LPRunException;
 namespace LPRun;
 
 /// <summary>
-/// Provides method for creating the LINQPad script by combining script file content and connection header.
+/// Provides methods for creating the LINQPad script by combining the script content and the connection header.
 /// </summary>
 public static class LinqScript
 {
     /// <summary>
     /// Creates the LINQPad script file by combining the script <paramref name="file"/> content and the <paramref name="connection"/> header.
     /// </summary>
-    /// <param name="file">The LINQPad script file which content will be appended to <paramref name="connection"/> header.</param>
-    /// <param name="connection">The LINQPad script connection header created by call to <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
-    /// <param name="scriptFileName">The expected script file name without extension. <paramref name="file"/> by default.</param>
-    /// <returns>The path to LINQPad script file created by combining the script <paramref name="file"/> content and the <paramref name="connection"/> header.</returns>
+    /// <param name="file">The LINQPad script file whose content will be appended to the <paramref name="connection"/> header.</param>
+    /// <param name="connection">The LINQPad script connection header created by a call to the <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
+    /// <param name="scriptFileName">The expected script file name without the extension. Defaults to the <paramref name="file"/> name.</param>
+    /// <returns>The path to the LINQPad script file created by combining the script <paramref name="file"/> content and the <paramref name="connection"/> header.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
-    /// This shows how to create the LINQPad script file and get path to it:
+    /// This shows how to create the LINQPad script file and get its path:
     /// <code>
     /// var pathToLinqScript = LinqScript.FromFile(
-    ///     // The LINQPad script file which content will be appended to connection header.
+    ///     // The LINQPad script file whose content will be appended to the connection header.
     ///     $"{linqScriptName}.linq",
-    ///     // The LINQPad script connection header created by call to ConnectionHeader.Get method.
+    ///     // The LINQPad script connection header created by a call to the ConnectionHeader.Get method.
     ///     connectionHeader);
     /// );
     /// </code>
@@ -54,16 +54,16 @@ public static class LinqScript
     /// <summary>
     /// Creates the LINQPad script file by combining the <paramref name="script"/> content and the <paramref name="connection"/> header.
     /// </summary>
-    /// <param name="script">The LINQPad script which content will be appended to <paramref name="connection"/> header.</param>
-    /// <param name="connection">The LINQPad script connection header created by call to <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
-    /// <param name="scriptFileName">The expected script file name without extension. If <see langword="null" /> or empty the script file name will be generated. You are in charge of removing that file afterward.</param>
-    /// <returns>The path to LINQPad script file created by combining the script <paramref name="script"/> content and the <paramref name="connection"/> header.</returns>
+    /// <param name="script">The LINQPad script whose content will be appended to the <paramref name="connection"/> header.</param>
+    /// <param name="connection">The LINQPad script connection header created by a call to the <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
+    /// <param name="scriptFileName">The expected script file name without the extension. If <see langword="null" /> or empty, the script file name will be generated. You are responsible for deleting that file afterward.</param>
+    /// <returns>The path to the LINQPad script file created by combining the <paramref name="script"/> content and the <paramref name="connection"/> header.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
-    /// This shows how to create the LINQPad script file and get path to it:
+    /// This shows how to create the LINQPad script file and get its path:
     /// <code>
     /// var pathToLinqScript = LinqScript.FromScript(
-    ///     // The LINQPad script content which will be appended to connection header.
+    ///     // The LINQPad script content that will be appended to the connection header.
     ///     @"""Hello, world!""",
     ///     // The minimal script connection header.
     ///     @"&lt;Query Kind=""Expression"" /&gt;");
@@ -79,7 +79,7 @@ public static class LinqScript
         {
             if (string.IsNullOrEmpty(scriptFileName))
             {
-                scriptFileName = $"Script_{Guid.NewGuid().ToString()[^12..]}"; // e.g. Script_92083af85e6d
+                scriptFileName = $"Script_{Guid.NewGuid().ToString()[^12..]}"; // e.g., Script_92083af85e6d
             }
 
             var file = ChangeExtension(scriptFileName, ".linq");
@@ -110,25 +110,25 @@ public static class LinqScript
     /// <summary>
     /// Creates the LINQPad script file by combining the script <paramref name="file"/> content and the <paramref name="connection"/> header.
     /// </summary>
-    /// <param name="file">The LINQPad script file which content will be appended to <paramref name="connection"/> header.</param>
-    /// <param name="connection">The LINQPad script connection header created by call to <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
-    /// <param name="scriptFileName">The expected script file name without extension. <paramref name="file"/> by default.</param>
-    /// <returns>The path to LINQPad script file created by combining the script <paramref name="file"/> content and the <paramref name="connection"/> header.</returns>
+    /// <param name="file">The LINQPad script file whose content will be appended to the <paramref name="connection"/> header.</param>
+    /// <param name="connection">The LINQPad script connection header created by a call to the <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
+    /// <param name="scriptFileName">The expected script file name without the extension. Defaults to the <paramref name="file"/> name.</param>
+    /// <returns>The path to the LINQPad script file created by combining the script <paramref name="file"/> content and the <paramref name="connection"/> header.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
-    /// This shows how to create the LINQPad script file and get path to it:
+    /// This shows how to create the LINQPad script file and get its path:
     /// <code>
     /// var pathToLinqScript = LinqScript.Create(
-    ///     // The LINQPad script file which content will be appended to connection header.
+    ///     // The LINQPad script file whose content will be appended to the connection header.
     ///     $"{linqScriptName}.linq",
-    ///     // The LINQPad script connection header created by call to ConnectionHeader.Get method.
+    ///     // The LINQPad script connection header created by a call to the ConnectionHeader.Get method.
     ///     connectionHeader);
     /// );
     /// </code>
     /// </example>
     /// <seealso cref="ConnectionHeader.Get{T}"/>
 #pragma warning disable S1133
-    [Obsolete($"Please use {nameof(FromFile)} method instead.")]
+    [Obsolete($"Please use the {nameof(FromFile)} method instead.")]
 #pragma warning restore S1133
     public static string Create(string file, string connection, string? scriptFileName = null) =>
         FromFile(file, connection, scriptFileName);

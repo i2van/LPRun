@@ -1,4 +1,4 @@
-# LINQPad Driver LPRun Unit/Integration Tests Runner
+# LINQPad Driver LPRun Unit/Integration Test Runner
 
 [![Latest build](https://github.com/i2van/LPRun/workflows/build/badge.svg)](https://github.com/i2van/LPRun/actions)
 [![NuGet](https://img.shields.io/nuget/v/LPRun)](https://www.nuget.org/packages/LPRun)
@@ -15,10 +15,9 @@
   * [LINQPad Test Script Example](#linqpad-test-script-example)
   * [NUnit Test Example](#nunit-test-example)
 * [Known Issues](#known-issues)
-  * [Unit-testing Frameworks Support](#unit-testing-frameworks-support)
-  * [macOS support](#macos-support)
+  * [Unit Testing Framework Support](#unit-testing-framework-support)
+  * [macOS Support](#macos-support)
   * [LINQPad Runtime Reference](#linqpad-runtime-reference)
-* [Troubleshooting](#troubleshooting)
 * [Authors](#authors)
 * [Credits](#credits)
   * [Tools](#tools)
@@ -27,12 +26,12 @@
 
 ## Description
 
-The LPRun is the LINQPad driver's unit/integration tests runner. Can be used for testing [LINQPad](https://www.linqpad.net) drivers,
+LPRun is a unit/integration test runner for LINQPad drivers. It can be used for testing [LINQPad](https://www.linqpad.net) drivers,
 e.g., [CsvLINQPadDriver for LINQPad](https://github.com/i2van/CsvLINQPadDriver), or for running LINQPad scripts.
 
 ## .NET Versions Supported
 
-Scripts targeting `.NET 8` up to `.NET 11` are supported. Use the following LINQPad script to check which .NET is used by LPRun:
+Scripts targeting `.NET 8` through `.NET 11` are supported. Use the following LINQPad script to check which .NET version is used by LPRun:
 
 ```csharp
 <Query Kind="Expression"/>
@@ -46,23 +45,23 @@ System.Environment.Version
 
 ## Usage
 
-Tested driver **MUST NOT** be installed via NuGet into LINQPad. In this case LPRun will use it instead of local one.
+The driver under test **MUST NOT** be installed into LINQPad via NuGet. Otherwise, LPRun will use it instead of the local one.
 
 ### Setup
 
-1. Create test project.
-2. Add LPRun [![NuGet](https://img.shields.io/nuget/v/LPRun)](https://www.nuget.org/packages/LPRun)
-3. Create the following folder structure in test project:
+1. Create a test project.
+2. Add the LPRun NuGet package [![NuGet](https://img.shields.io/nuget/v/LPRun)](https://www.nuget.org/packages/LPRun).
+3. Create the following folder structure in the test project:
 
 ```text
-LPRun # Created by LPRun NuGet.
+LPRun # Created by the LPRun NuGet package.
     Templates # LINQPad script templates.
-    Data      # Optional: Driver data files.
+    Data      # Optional: driver data files.
 ```
 
 ### LINQPad Test Script Example
 
-LPRun executes LINQPad test script. Test script uses [AwesomeAssertions](https://github.com/AwesomeAssertions/AwesomeAssertions) for assertion checks.
+LPRun executes a LINQPad test script. The test script uses [AwesomeAssertions](https://github.com/AwesomeAssertions/AwesomeAssertions) for assertion checks.
 
 [StringComparison.linq](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRun/Templates/StringComparison.linq) LINQPad test script example:
 
@@ -80,11 +79,11 @@ original.GetHashCode()
     .Be(expectedEquality, Reason());
 ```
 
-`Reason()` method (prints exact line number if assertion fails) and `context` variable are injected by [test](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs) [below](#nunit-test-example).
+The `Reason()` method (prints the exact line number if an assertion fails) and the `context` variable are injected by the [test](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs) [below](#nunit-test-example).
 
 ### NUnit Test Example
 
-Full NUnit test code can be found [here](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs).
+The full NUnit test code can be found [here](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs).
 
 ```csharp
 [TestFixture]
@@ -93,14 +92,14 @@ public class LPRunTests
     [OneTimeSetUp]
     public void Init()
     {
-        // Check that driver is not installed via NuGet.
+        // Check that the driver is not installed via NuGet.
         Driver.EnsureNotInstalledViaNuGet("CsvLINQPadDriver");
 
-        // Install driver.
+        // Install the driver.
         Driver.InstallWithDepsJson(
             // The directory to copy driver files to.
             "CsvLINQPadDriver",
-            // The LINQPad driver files.
+            // The LINQPad driver file name.
             "CsvLINQPadDriver.dll",
             // The test folder path.
             "Tests");
@@ -115,7 +114,7 @@ public class LPRunTests
     {
         var (linqScriptName, context, driverProperties) = testData;
 
-        // Arrange: Create query connection header. Custom code can be added here.
+        // Arrange: Create the query connection header. Custom code can be added here.
         var queryConfig = GetQueryHeaders().Aggregate(
             new StringBuilder(),
             (stringBuilder, h) =>
@@ -125,13 +124,13 @@ public class LPRunTests
             return stringBuilder;
         }).ToString();
 
-        // Arrange: Create test LNQPad script.
-        // You can also use LinqScript.FromScript method.
+        // Arrange: Create a LINQPad test script.
+        // You can also use the LinqScript.FromScript method.
         var linqScript = LinqScript.FromFile(
             $"{linqScriptName}.linq",
             queryConfig);
 
-        // Act: Execute test LNQPad script.
+        // Act: Execute the LINQPad test script.
         var (output, error, exitCode) =
             await Runner.ExecuteAsync(linqScript);
 
@@ -189,8 +188,8 @@ public class LPRunTests
     {
         // ...
 
-        // Arrange: Create test LNQPad script.
-        // You can also use LinqScript.FromScript method.
+        // Arrange: Create a LINQPad test script.
+        // You can also use the LinqScript.FromScript method.
         var linqScript = LinqScript.FromFile(
             $"{linqScriptName}.linq",
             queryConfig,
@@ -208,7 +207,7 @@ public class LPRunTests
         // Omitted for brevity.
     }
 
-    // Parallelized tests data.
+    // Parallelized test data.
     private static IEnumerable<
         (string linqScriptName,
          string? context,
@@ -222,25 +221,25 @@ public class LPRunTests
 
 ## Known Issues
 
-### Unit-testing Frameworks Support
+### Unit Testing Framework Support
 
-Tested with [NUnit](https://github.com/nunit/nunit). Other test frameworks should work as well.
+LPRun is tested with [NUnit](https://github.com/nunit/nunit). Other test frameworks should work as well.
 
-### macOS support
+### macOS Support
 
 Running LPRun on macOS is [not supported](https://github.com/i2van/LPRun/issues/1#issuecomment-3653679537) yet.
 
 ### LINQPad Runtime Reference
 
-Avoid referencing `LINQPad.Runtime.dll` in your tests, e.g. for [Moq](https://github.com/moq/moq4):
+Avoid referencing `LINQPad.Runtime.dll` in your tests, e.g., for [Moq](https://github.com/moq/moq4):
 
 ```csharp
-// LINQPad.Runtime.dll IConnectionInfo reference:
+// Reference to IConnectionInfo from LINQPad.Runtime.dll:
 var connectionInfoMock = new Mock<LINQPad.Extensibility.DataContext.IConnectionInfo>();
 var driverProperties   = new DriverProperties(connectionInfoMock.Object);
 ```
 
-This code compiles but fails in runtime with `Could not load file or assembly LINQPad.Runtime` error. If you still need to reference it, add the following target which copies assembly to output folder of the test project:
+This code compiles but fails at runtime with the `Could not load file or assembly LINQPad.Runtime` error. If you still need to reference it, add the following target, which copies the assembly to the output folder of the test project:
 
 ```xml
 <Target Name="CopyLINQPadRuntimeToOutput" AfterTargets="Build">
@@ -248,7 +247,7 @@ This code compiles but fails in runtime with `Could not load file or assembly LI
 </Target>
 ```
 
-Your can avoid referencing `LINQPad.Runtime.dll` assembly by using mock framework facilities, e.g. for [Moq](https://github.com/moq/moq4) you can extract `IDriverProperties` interface and setup driver properties as follows:
+You can avoid referencing the `LINQPad.Runtime.dll` assembly by using mocking framework facilities, e.g., with [Moq](https://github.com/moq/moq4) you can extract the `IDriverProperties` interface and set up driver properties as follows:
 
 ```csharp
 var driverProperties = Mock.Of<IDriverProperties>(props =>

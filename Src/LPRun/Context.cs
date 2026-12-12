@@ -12,7 +12,7 @@ using static LPRun.LPRunException;
 namespace LPRun;
 
 /// <summary>
-/// Provides collection of methods and properties for accessing the LPRun folders structure.
+/// Provides a collection of methods and properties for accessing the LPRun folder structure.
 /// </summary>
 public static class Context
 {
@@ -37,33 +37,33 @@ public static class Context
 
     private static string? ThrowNotSupportedFrameworkException(bool isNotSupported, string platform) =>
         isNotSupported
-            ? throw new NotSupportedException($".NET {platform} is not supported. .NET {platform} version is {FrameworkInfo.Version}")
+            ? throw new NotSupportedException($".NET {platform} is not supported. The .NET {platform} version is {FrameworkInfo.Version}.")
             : null;
 
     private static string? ThrowNotSupportedExceptionIfNot(bool isSupported, string what) =>
         isSupported
             ? null
-            : throw new NotSupportedException($"{what} is not supported");
+            : throw new NotSupportedException($"{what} is not supported.");
 
     [DoesNotReturn]
     private static string ThrowNotSupportedNetVersionException() =>
-        throw new NotSupportedException($".NET {FrameworkInfo.Version} is not supported");
+        throw new NotSupportedException($".NET {FrameworkInfo.Version} is not supported.");
 
     private static readonly string ExeDir       = GetLpRunFullPath("Bin");
     private static readonly string TemplatesDir = GetLpRunFullPath("Templates");
     private static readonly string DataDir      = GetLpRunFullPath("Data");
 
     /// <summary>
-    /// Gets the LPRun\Files folder full path.
+    /// Gets the full path of the LPRun\Files folder.
     /// </summary>
-    /// <returns>The LPRun\Files folder full path.</returns>
+    /// <returns>The full path of the LPRun\Files folder.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     public static string FilesDir { get; } = GetLpRunFullPath("Files");
 
     /// <summary>
-    /// Gets the LPRun\Bin folder full path.
+    /// Gets the full path of the LPRun executable in the LPRun\Bin folder.
     /// </summary>
-    /// <returns>The LPRun\Bin folder full path.</returns>
+    /// <returns>The full path of the LPRun executable in the LPRun\Bin folder.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     public static string Exe { get; } = GetExeFullPath(LpRunExe);
 
@@ -104,22 +104,22 @@ public static class Context
         WrapCombine(FilesDir, path);
 
     /// <summary>
-    /// Appends the <paramref name="path"/> to the path of executing assembly.
+    /// Appends the <paramref name="path"/> to the directory of the executing assembly.
     /// </summary>
-    /// <param name="path">The path to append to the path of executing assembly.</param>
-    /// <returns>The <paramref name="path"/> appended to the path of executing assembly.</returns>
+    /// <param name="path">The path to append to the directory of the executing assembly.</param>
+    /// <returns>The <paramref name="path"/> appended to the directory of the executing assembly.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     public static string GetFullPath(string path) =>
         WrapCombine(BaseDir, path);
 
     /// <summary>
-    /// Gets the driver dependencies JSON path relative to the tests build folder.
+    /// Gets the driver dependencies JSON path relative to the test build folder.
     /// </summary>
-    /// <param name="driverFileName">The file driver name.</param>
-    /// <param name="testsFolderPath">The test folder path which resides into the driver build folder.</param>
-    /// <returns>The driver dependencies JSON path relative to the tests build folder.</returns>
+    /// <param name="driverFileName">The driver file name.</param>
+    /// <param name="testsFolderPath">The test folder path that resides in the driver build folder.</param>
+    /// <returns>The driver dependencies JSON path relative to the test build folder.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
-    /// <remarks>Use this method if the tests folder name is used in path only once. Otherwise, use the overloaded method <see cref="GetDepsJsonRelativePath(string, Func{string, string})"/>.</remarks>
+    /// <remarks>Use this method if the test folder name occurs in the path only once. Otherwise, use the overloaded method <see cref="GetDepsJsonRelativePath(string, Func{string, string})"/>.</remarks>
     /// <seealso cref="GetDepsJsonRelativePath(string, Func{string, string})"/>
     public static string GetDepsJsonRelativePath(string driverFileName, string testsFolderPath) =>
         Wrap(() => GetDepsJsonRelativePath(
@@ -127,13 +127,13 @@ public static class Context
             baseDir => baseDir.Replace(testsFolderPath, string.Empty, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
-    /// Gets the driver dependencies JSON path relative to the tests build folder.
+    /// Gets the driver dependencies JSON path relative to the test build folder.
     /// </summary>
     /// <param name="driverFileName">The driver file name.</param>
-    /// <param name="getDepsJsonFileFullPath">The function which returns the absolute driver dependencies JSON path based on the tests build folder path.</param>
-    /// <returns>The driver dependencies JSON path relative to the tests build folder.</returns>
+    /// <param name="getDepsJsonFileFullPath">The function that returns the absolute driver dependencies JSON path based on the test build folder path.</param>
+    /// <returns>The driver dependencies JSON path relative to the test build folder.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
-    /// <remarks>Use this method if the tests folder name is used in path multiple times. Otherwise, use the overloaded method <see cref="GetDepsJsonRelativePath(string, string)"/>.</remarks>
+    /// <remarks>Use this method if the test folder name occurs in the path multiple times. Otherwise, use the overloaded method <see cref="GetDepsJsonRelativePath(string, string)"/>.</remarks>
     /// <seealso cref="GetDepsJsonRelativePath(string, string)"/>
     public static string GetDepsJsonRelativePath(string driverFileName, Func<string, string> getDepsJsonFileFullPath) =>
         Wrap(() => Combine(

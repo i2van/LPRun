@@ -13,7 +13,7 @@ using static LPRun.LPRunException;
 namespace LPRun;
 
 /// <summary>
-/// Provides method for getting the LINQPad script connection header.
+/// Provides a method for getting the LINQPad script connection header.
 /// </summary>
 public static class ConnectionHeader
 {
@@ -22,12 +22,12 @@ public static class ConnectionHeader
     /// <summary>
     /// Gets the LINQPad script connection header.
     /// </summary>
-    /// <typeparam name="T">The type of driver configuration object.</typeparam>
+    /// <typeparam name="T">The type of the driver configuration object.</typeparam>
     /// <param name="driverAssemblyName">The driver assembly name.</param>
     /// <param name="driverNamespace">The driver namespace.</param>
     /// <param name="driverConfig">The driver configuration object.</param>
     /// <param name="additionalNamespaces">The optional additional namespaces.</param>
-    /// <returns>The XML LINQPad connection header.</returns>
+    /// <returns>The LINQPad connection header in XML format.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
     /// This shows how to get the LINQPad script connection header:
@@ -72,7 +72,7 @@ public static class ConnectionHeader
                 null           => string.Empty,
                 bool v         => v ? "true" : "false",
                 IConvertible v => v.ToString(CultureInfo.InvariantCulture),
-                _              => throw new NotSupportedException($"Could not convert {propertyInfo.Name} of type {propertyInfo.PropertyType} to string")
+                _              => throw new NotSupportedException($"Could not convert {propertyInfo.Name} of type {propertyInfo.PropertyType} to a string.")
             };
     }
 }
