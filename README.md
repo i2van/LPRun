@@ -31,7 +31,7 @@ e.g., [CsvLINQPadDriver for LINQPad](https://github.com/i2van/CsvLINQPadDriver),
 
 ## .NET Versions Supported
 
-Scripts targeting `.NET 8` through `.NET 11` are supported. Use the following LINQPad script to check which .NET version is used by LPRun:
+Scripts targeting `.NET 10` and `.NET 11` are supported. Use the following LINQPad script to check which .NET version is used by LPRun:
 
 ```csharp
 <Query Kind="Expression"/>
