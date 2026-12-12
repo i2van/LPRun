@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
@@ -21,7 +22,10 @@ public static class Context
     private const int MinVersionSupported = 8;
     private const int MaxVersionSupported = 11;
 
-    private static readonly string BaseDir  = GetDirectoryName(new Uri(Assembly.GetExecutingAssembly().Location).LocalPath)!;
+    private static readonly string BaseDir  =
+        Assembly.GetExecutingAssembly().Location is { Length: > 0 } location
+            ? GetDirectoryName(location)!
+            : AppContext.BaseDirectory; // Single-file application.
 
     private static readonly string LpRunDir = GetFullPath("LPRun");
     private static readonly string LpRunExe =
@@ -43,7 +47,7 @@ public static class Context
     private static string? ThrowNotSupportedExceptionIfNot(bool isSupported, string what) =>
         isSupported
             ? null
-            : throw new NotSupportedException($"{what} is not supported.");
+            : throw new NotSupportedException($"The current {what} is not supported.");
 
     [DoesNotReturn]
     private static string ThrowNotSupportedNetVersionException() =>
@@ -115,8 +119,8 @@ public static class Context
     /// <summary>
     /// Gets the driver dependencies JSON path relative to the test build folder.
     /// </summary>
-    /// <param name="driverFileName">The driver file name.</param>
-    /// <param name="testsFolderPath">The test folder path that resides in the driver build folder.</param>
+    /// <param name="driverFileName">The driver file name including the extension, for example, <c>CsvLINQPadDriver.dll</c>.</param>
+    /// <param name="testsFolderPath">The path segments to remove from the test build folder path to get the driver build folder path.</param>
     /// <returns>The driver dependencies JSON path relative to the test build folder.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <remarks>Use this method if the test folder name occurs in the path only once. Otherwise, use the overloaded method <see cref="GetDepsJsonRelativePath(string, Func{string, string})"/>.</remarks>
@@ -124,13 +128,13 @@ public static class Context
     public static string GetDepsJsonRelativePath(string driverFileName, string testsFolderPath) =>
         Wrap(() => GetDepsJsonRelativePath(
             driverFileName,
-            baseDir => baseDir.Replace(testsFolderPath, string.Empty, StringComparison.OrdinalIgnoreCase)));
+            baseDir => RemovePathSegments(baseDir, testsFolderPath)));
 
     /// <summary>
     /// Gets the driver dependencies JSON path relative to the test build folder.
     /// </summary>
-    /// <param name="driverFileName">The driver file name.</param>
-    /// <param name="getDepsJsonFileFullPath">The function that returns the absolute driver dependencies JSON path based on the test build folder path.</param>
+    /// <param name="driverFileName">The driver file name including the extension, for example, <c>CsvLINQPadDriver.dll</c>.</param>
+    /// <param name="getDepsJsonFileFullPath">The function that returns the absolute driver build folder path (the folder containing the driver dependencies JSON file) based on the test build folder path.</param>
     /// <returns>The driver dependencies JSON path relative to the test build folder.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <remarks>Use this method if the test folder name occurs in the path multiple times. Otherwise, use the overloaded method <see cref="GetDepsJsonRelativePath(string, string)"/>.</remarks>
@@ -145,6 +149,54 @@ public static class Context
 
     private static string GetLpRunFullPath(string path) =>
         WrapCombine(LpRunDir, path);
+
+    private static string RemovePathSegments(string path, string segmentsPath)
+    {
+        char[] separators = [DirectorySeparatorChar, AltDirectorySeparatorChar];
+
+        var parts    = path.Split(separators);
+        var segments = segmentsPath.Split(separators, StringSplitOptions.RemoveEmptyEntries);
+
+        if (segments.Length == 0)
+        {
+            return path;
+        }
+
+        return string.Join(DirectorySeparatorChar.ToString(), RemoveSegments(parts, segments));
+
+        static IEnumerable<string> RemoveSegments(string[] parts, string[] segments)
+        {
+            for (var i = 0; i < parts.Length;)
+            {
+                if (IsMatchAt(parts, segments, i))
+                {
+                    i += segments.Length;
+                }
+                else
+                {
+                    yield return parts[i++];
+                }
+            }
+        }
+
+        static bool IsMatchAt(string[] parts, string[] segments, int index)
+        {
+            if (index + segments.Length > parts.Length)
+            {
+                return false;
+            }
+
+            for (var j = 0; j < segments.Length; j++)
+            {
+                if (!string.Equals(parts[index + j], segments[j], StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
 
     private static string WrapCombine(string path1, string path2) =>
         Wrap(() => Combine(path1, path2));

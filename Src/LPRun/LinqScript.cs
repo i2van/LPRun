@@ -34,7 +34,6 @@ public static class LinqScript
     ///     $"{linqScriptName}.linq",
     ///     // The LINQPad script connection header created by a call to the ConnectionHeader.Get method.
     ///     connectionHeader);
-    /// );
     /// </code>
     /// </example>
     /// <seealso cref="ConnectionHeader.Get{T}"/>
@@ -56,7 +55,7 @@ public static class LinqScript
     /// </summary>
     /// <param name="script">The LINQPad script whose content will be appended to the <paramref name="connection"/> header.</param>
     /// <param name="connection">The LINQPad script connection header created by a call to the <see cref="ConnectionHeader"/>.<see cref="ConnectionHeader.Get{T}"/> method.</param>
-    /// <param name="scriptFileName">The expected script file name without the extension. If <see langword="null" /> or empty, the script file name will be generated. You are responsible for deleting that file afterward.</param>
+    /// <param name="scriptFileName">The expected script file name, with or without the .linq extension. It must not contain a directory. If <see langword="null" /> or empty, the script file name will be generated. You are responsible for deleting that file afterward.</param>
     /// <returns>The path to the LINQPad script file created by combining the <paramref name="script"/> content and the <paramref name="connection"/> header.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
@@ -67,7 +66,6 @@ public static class LinqScript
     ///     @"""Hello, world!""",
     ///     // The minimal script connection header.
     ///     @"&lt;Query Kind=""Expression"" /&gt;");
-    /// );
     /// </code>
     /// </example>
     /// <seealso cref="ConnectionHeader.Get{T}"/>
@@ -81,8 +79,16 @@ public static class LinqScript
             {
                 scriptFileName = $"Script_{Guid.NewGuid().ToString()[^12..]}"; // e.g., Script_92083af85e6d
             }
+            else if (GetFileName(scriptFileName) != scriptFileName)
+            {
+                throw new ArgumentException($"The script file name '{scriptFileName}' must not contain a directory.", nameof(scriptFileName));
+            }
 
-            var file = ChangeExtension(scriptFileName, ".linq");
+            const string linqExtension = ".linq";
+
+            var file = scriptFileName.EndsWith(linqExtension, StringComparison.OrdinalIgnoreCase)
+                ? scriptFileName
+                : scriptFileName + linqExtension;
 
             return WriteScript(file, connection, script);
         }
@@ -123,7 +129,6 @@ public static class LinqScript
     ///     $"{linqScriptName}.linq",
     ///     // The LINQPad script connection header created by a call to the ConnectionHeader.Get method.
     ///     connectionHeader);
-    /// );
     /// </code>
     /// </example>
     /// <seealso cref="ConnectionHeader.Get{T}"/>

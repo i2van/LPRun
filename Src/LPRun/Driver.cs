@@ -26,7 +26,7 @@ public static class Driver
     /// Installs the LINQPad driver and related driver files.
     /// </summary>
     /// <param name="driverDir">The directory to copy driver <paramref name="files"/> to.</param>
-    /// <param name="files">The LINQPad driver files.</param>
+    /// <param name="files">The LINQPad driver files. Relative paths are resolved against the directory of the executing assembly. File names must be unique because all files are copied to the same directory.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
     /// This shows how to install the LINQPad driver and specify the driver dependencies JSON (or use InstallWithDepsJson instead):
@@ -36,7 +36,7 @@ public static class Driver
     ///     "CsvLINQPadDriver",
     ///     // The LINQPad driver files.
     ///     "CsvLINQPadDriver.dll",
-    ///     Context.GetDepsJsonRelativePath("CsvLINQPadDriver", "Tests")
+    ///     Context.GetDepsJsonRelativePath("CsvLINQPadDriver.dll", "Tests")
     /// );
     /// </code>
     /// </example>
@@ -59,22 +59,43 @@ public static class Driver
                 throw new ArgumentException("At least one file must be specified.", nameof(files));
             }
 
-            Array.ForEach(files, CopyFile);
+            var srcFiles = files
+                .Select(static file => Path.GetFullPath(Context.GetFullPath(file)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
 
-            void CopyFile(string file) =>
-                ExecIfFileIsNewer(file, (srcFile, dstFile) => Copy(srcFile, dstFile, true));
-
-            void ExecIfFileIsNewer(string file, Action<string, string> action)
+            Array.ForEach(srcFiles, static srcFile =>
             {
-                var srcFile = Path.GetFullPath(file);
-                var dstFile = Combine(driverPath, GetFileName(file));
+                if (!File.Exists(srcFile))
+                {
+                    throw new FileNotFoundException($"The driver file \"{srcFile}\" was not found.", srcFile);
+                }
+            });
+
+            // Files are copied to the same directory, so different files with the same name would overwrite each other.
+            var sameNameFiles = srcFiles
+                .GroupBy(static srcFile => GetFileName(srcFile), StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault(static group => group.Count() > 1);
+
+            if (sameNameFiles is not null)
+            {
+                throw new ArgumentException($"The driver file names must be unique. \"{sameNameFiles.Key}\" is specified more than once: {string.Join(", ", sameNameFiles.Select(static srcFile => $"\"{srcFile}\""))}.", nameof(files));
+            }
+
+            Array.ForEach(srcFiles, CopyFileIfChanged);
+
+            void CopyFileIfChanged(string srcFile)
+            {
+                var dstFile = Combine(driverPath, GetFileName(srcFile));
 
                 var srcFileInfo = new FileInfo(srcFile);
                 var dstFileInfo = new FileInfo(dstFile);
 
-                if (!dstFileInfo.Exists || dstFileInfo.LastWriteTime < srcFileInfo.LastWriteTime)
+                if (!dstFileInfo.Exists ||
+                    dstFileInfo.Length != srcFileInfo.Length ||
+                    dstFileInfo.LastWriteTimeUtc != srcFileInfo.LastWriteTimeUtc)
                 {
-                    action(srcFile, dstFile);
+                    Copy(srcFile, dstFile, true);
                 }
             }
         }
@@ -85,13 +106,13 @@ public static class Driver
     /// </summary>
     /// <param name="driverDir">The directory to copy driver <paramref name="files"/> to.</param>
     /// <param name="driverFileName">The driver file name.</param>
-    /// <param name="testsFolderPath">The test folder path that resides in the driver build folder.</param>
-    /// <param name="files">The LINQPad driver files.</param>
+    /// <param name="testsFolderPath">The path segments to remove from the test build folder path to get the driver build folder path.</param>
+    /// <param name="files">The LINQPad driver files. Relative paths are resolved against the directory of the executing assembly. File names must be unique because all files are copied to the same directory.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
     /// This shows how to install the LINQPad driver with the driver dependencies JSON:
     /// <code>
-    /// Driver.Install(
+    /// Driver.InstallWithDepsJson(
     ///     // The directory to copy driver files to.
     ///     "CsvLINQPadDriver",
     ///     // The LINQPad driver file name.
@@ -109,19 +130,19 @@ public static class Driver
     /// </summary>
     /// <param name="driverDir">The directory to copy driver <paramref name="files"/> to.</param>
     /// <param name="driverFileName">The driver file name.</param>
-    /// <param name="getDepsJsonFileFullPath">The function that returns the absolute driver dependencies JSON path based on the test build folder path.</param>
-    /// <param name="files">The LINQPad driver files.</param>
+    /// <param name="getDepsJsonFileFullPath">The function that returns the absolute driver build folder path (the folder containing the driver dependencies JSON file) based on the test build folder path.</param>
+    /// <param name="files">The LINQPad driver files. Relative paths are resolved against the directory of the executing assembly. File names must be unique because all files are copied to the same directory.</param>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     /// <example>
-    /// This shows how to install the LINQPad driver with the driver dependencies JSON (this does the same thing as the overloaded method):
+    /// This shows how to install the LINQPad driver with the driver dependencies JSON using a custom path transformation:
     /// <code>
-    /// Driver.Install(
+    /// Driver.InstallWithDepsJson(
     ///     // The directory to copy driver files to.
     ///     "CsvLINQPadDriver",
     ///     // The LINQPad driver file name.
     ///     "CsvLINQPadDriver.dll",
-    ///     // The function that returns the absolute driver dependencies JSON path.
-    ///     baseDir => baseDir.Replace("Tests", string.Empty, StringComparison.OrdinalIgnoreCase)
+    ///     // The function that returns the absolute driver build folder path by removing the "Tests" folder from the test build folder path.
+    ///     baseDir => string.Join(Path.DirectorySeparatorChar, baseDir.Split(Path.DirectorySeparatorChar).Where(static folder => !folder.Equals("Tests", StringComparison.OrdinalIgnoreCase)))
     /// );
     /// </code>
     /// </example>
@@ -151,12 +172,12 @@ public static class Driver
 
                 if (GetDirectories(path, driverDir).Any())
                 {
-                    throw new LPRunException($@"""{driverDir}"" has been installed via NuGet under ""{path}"". LPRun will use it instead of the local one. Please uninstall the driver via LINQPad or delete it manually. You can also remove the call to {nameof(EnsureNotInstalledViaNuGet)} if this is intended.");
+                    throw new LPRunException($@"A driver matching ""{driverDir}"" has been installed via NuGet under ""{path}"". LPRun will use it instead of the local one. Please uninstall the driver via LINQPad or delete it manually. You can also remove the call to {nameof(EnsureNotInstalledViaNuGet)} if this is intended.");
                 }
             }
-            catch (Exception e) when(e is not LPRunException)
+            catch (DirectoryNotFoundException)
             {
-                // Ignore other exceptions.
+                // The LINQPad NuGet drivers folder does not exist.
             }
         }
     }

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Threading;
@@ -28,12 +29,13 @@ public static class Runner
 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan RetryTimeout   = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan KillTimeout    = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// The LINQPad script execution result.
     /// </summary>
-    /// <param name="Output">The LINQPad script execution captured output stream.</param>
-    /// <param name="Error">The LINQPad script execution captured error stream.</param>
+    /// <param name="Output">The standard output captured during LINQPad script execution.</param>
+    /// <param name="Error">The standard error text captured during LINQPad script execution, excluding package download and restore progress messages.</param>
     /// <param name="ExitCode">The LINQPad script execution exit code.</param>
     public sealed record Result(string Output, string Error, int ExitCode)
     {
@@ -44,18 +46,18 @@ public static class Runner
     }
 
     /// <summary>
-    /// The number of times to retry the operation on error and the timeout between tries.
+    /// The maximum number of attempts, including the first, and the delay between attempts.
     /// </summary>
-    /// <param name="Times">The number of times to retry the operation.</param>
-    /// <param name="Timeout">The timeout between tries.</param>
+    /// <param name="Times">The maximum number of attempts to execute the operation, including the first one. The default is 1 (no retries).</param>
+    /// <param name="Timeout">The delay between attempts. The default is 3 seconds.</param>
     public sealed record RetryOnError(int? Times = null, TimeSpan? Timeout = null);
 
     /// <summary>
     /// Executes the LINQPad script using LPRun with an optional timeout and LPRun command-line options.
     /// </summary>
     /// <param name="linqFile">The LINQPad script file to execute.</param>
-    /// <param name="waitForExit">The LINQPad script execution timeout. The default is 1 minute.</param>
-    /// <param name="retryOnError">The number of times to retry the operation on error and the timeout between tries.</param>
+    /// <param name="waitForExit">The LINQPad script execution timeout. The default is 1 minute. Use <see cref="Timeout.InfiniteTimeSpan"/> to wait indefinitely.</param>
+    /// <param name="retryOnError">The maximum number of attempts, including the first, and the delay between attempts.</param>
     /// <param name="commandLineOptions">The additional <a href="https://www.linqpad.net/lprun.aspx">LPRun command-line</a> options. See the <see cref="Options"/> class for details.</param>
     /// <returns>The LINQPad script execution <see cref="Result"/>.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
@@ -67,8 +69,8 @@ public static class Runner
     /// Executes the LINQPad script using LPRun with an optional timeout and LPRun command-line options.
     /// </summary>
     /// <param name="linqFile">The LINQPad script file to execute.</param>
-    /// <param name="waitForExit">The LINQPad script execution timeout. The default is 1 minute.</param>
-    /// <param name="retryOnError">The number of times to retry the operation on error and the timeout between tries.</param>
+    /// <param name="waitForExit">The LINQPad script execution timeout. The default is 1 minute. Use <see cref="Timeout.InfiniteTimeSpan"/> to wait indefinitely.</param>
+    /// <param name="retryOnError">The maximum number of attempts, including the first, and the delay between attempts.</param>
     /// <param name="commandLineOptions">The additional <a href="https://www.linqpad.net/lprun.aspx">LPRun command-line</a> options. See the <see cref="Options"/> class for details.</param>
     /// <returns>A task that represents the asynchronous LINQPad script execution <see cref="Result"/>.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
@@ -85,16 +87,31 @@ public static class Runner
             var times   = retryOnError?.Times   ?? 1;
             var timeout = retryOnError?.Timeout ?? RetryTimeout;
 
+            Wrap(ValidateRetryOnError);
+
             while (true)
             {
-                var result = await func();
+                var result = await func().ConfigureAwait(false);
 
                 if (result.Success || --times <= 0)
                 {
                     return result;
                 }
 
-                await Sleep();
+                await Sleep().ConfigureAwait(false);
+            }
+
+            void ValidateRetryOnError()
+            {
+                if (times < 1)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(retryOnError), times, "The number of attempts must be greater than zero.");
+                }
+
+                if (timeout < TimeSpan.Zero || timeout.TotalMilliseconds > int.MaxValue)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(retryOnError), timeout, $"The delay between attempts must be between zero and {int.MaxValue} milliseconds.");
+                }
             }
 
             async Task Sleep()
@@ -112,10 +129,19 @@ public static class Runner
 
         async Task<Result> ExecuteAsyncLocal()
         {
-            waitForExit ??= DefaultTimeout;
+            var timeout = waitForExit ?? DefaultTimeout;
+
+            if (timeout != Timeout.InfiniteTimeSpan && (timeout < TimeSpan.Zero || timeout.TotalMilliseconds > int.MaxValue))
+            {
+                throw new ArgumentOutOfRangeException(nameof(waitForExit), timeout, $"The timeout must be between zero and {int.MaxValue} milliseconds, or {nameof(Timeout)}.{nameof(Timeout.InfiniteTimeSpan)}.");
+            }
 
             var output = new StringBuilder();
             var error  = new StringBuilder();
+
+            var exited       = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var outputClosed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var errorClosed  = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             using var process = new Process
             {
@@ -125,9 +151,11 @@ public static class Runner
                     CreateNoWindow         = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError  = true
-                }
+                },
+                EnableRaisingEvents = true
             };
 
+            process.Exited             += delegate { exited.TrySetResult(true); };
             process.OutputDataReceived += OutputDataReceivedHandler;
             process.ErrorDataReceived  += ErrorDataReceivedHandler;
 
@@ -136,73 +164,78 @@ public static class Runner
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
 
-            var waitForExitMilliseconds = (int)waitForExit.Value.TotalMilliseconds;
-            var completed = await WaitForExitAsync();
-
-            process.CancelOutputRead();
-            process.CancelErrorRead();
-
-            process.OutputDataReceived -= OutputDataReceivedHandler;
-            process.ErrorDataReceived  -= ErrorDataReceivedHandler;
-
-            if (completed)
+            // Waits for the process to exit and for the redirected output and error streams to be fully read within the same timeout.
+            if (await WaitAsync(Task.WhenAll(exited.Task, outputClosed.Task, errorClosed.Task), timeout).ConfigureAwait(false))
             {
                 return new Result(output.ToString(), error.ToString(), process.ExitCode);
             }
 
-            process.Kill();
+            process.CancelOutputRead();
+            process.CancelErrorRead();
 
-            throw new TimeoutException($"LPRun timed out after {waitForExit}.");
+            try
+            {
+#if NET5_0_OR_GREATER
+                process.Kill(entireProcessTree: true);
+#else
+                process.Kill();
+#endif
+            }
+            catch (Exception e) when (e is InvalidOperationException or Win32Exception or AggregateException)
+            {
+                // Best effort: the process may have already exited or may not be accessible.
+            }
 
+            await WaitAsync(exited.Task, KillTimeout).ConfigureAwait(false);
+
+            throw new TimeoutException($"LPRun timed out after {timeout}.");
+
+            // LPRun options must precede the script path; arguments after it are passed to the script.
             string GetArguments() =>
-                $@"-fx={FrameworkInfo.Version.Major}.{FrameworkInfo.Version.Minor} ""{GetFullPath(linqFile)}"" {string.Join(' ', commandLineOptions)}";
+                $@"-fx={FrameworkInfo.Version.Major}.{FrameworkInfo.Version.Minor} {string.Join(' ', commandLineOptions)} ""{GetFullPath(linqFile)}""";
 
-            void OutputDataReceivedHandler(object _, DataReceivedEventArgs e) =>
-                output.Append(e.Data);
+            void OutputDataReceivedHandler(object _, DataReceivedEventArgs e)
+            {
+                if (e.Data is null)
+                {
+                    outputClosed.TrySetResult(true);
+                    return;
+                }
+
+                output.AppendLine(e.Data);
+            }
 
             void ErrorDataReceivedHandler(object _, DataReceivedEventArgs e)
             {
-                if (Array.TrueForAll(IgnoredErrorMessages, message => e.Data?.StartsWith(message) == false))
+                var data = e.Data;
+
+                if (data is null)
                 {
-                    error.Append(e.Data);
+                    errorClosed.TrySetResult(true);
+                    return;
+                }
+
+                if (Array.TrueForAll(IgnoredErrorMessages, message => !data.StartsWith(message, StringComparison.Ordinal)))
+                {
+                    error.AppendLine(data);
                 }
             }
 
-#if NET5_0_OR_GREATER
-            async Task<bool> WaitForExitAsync()
+            async Task<bool> WaitAsync(Task task, TimeSpan waitTimeout)
             {
                 if (asSync)
                 {
-                    return WaitForExit();
+                    return task.Wait(waitTimeout);
                 }
 
-                try
-                {
-                    var waitForExitTimeSpan = TimeSpan.FromMilliseconds(waitForExitMilliseconds);
-#if !NET6_0_OR_GREATER
-                    using var cancellationTokenSource = new CancellationTokenSource(waitForExitTimeSpan);
-#endif
-                    await process.WaitForExitAsync
-#if NET6_0_OR_GREATER
-                        ().WaitAsync(waitForExitTimeSpan)
-#else
-                        (cancellationTokenSource.Token)
-#endif
-                        .ConfigureAwait(false);
-                    return true;
-                }
-                catch (OperationCanceledException)
-                {
-                    return false;
-                }
+                using var cancellationTokenSource = new CancellationTokenSource();
+
+                var completedTask = await Task.WhenAny(task, Task.Delay(waitTimeout, cancellationTokenSource.Token)).ConfigureAwait(false);
+
+                cancellationTokenSource.Cancel();
+
+                return completedTask == task;
             }
-#else
-            Task<bool> WaitForExitAsync() =>
-                Task.FromResult(WaitForExit());
-#endif
-
-            bool WaitForExit() =>
-                process.WaitForExit(waitForExitMilliseconds);
         }
     }
 }

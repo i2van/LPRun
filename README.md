@@ -59,6 +59,14 @@ LPRun # Created by the LPRun NuGet package.
     Data      # Optional: driver data files.
 ```
 
+4. Copy the LINQPad script templates and data files to the test build output folder by adding the following to the test project file:
+
+```xml
+<ItemGroup>
+  <None Update="LPRun\Templates\**\*;LPRun\Data\**\*" CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
+```
+
 ### LINQPad Test Script Example
 
 LPRun executes a LINQPad test script. The test script uses [AwesomeAssertions](https://github.com/AwesomeAssertions/AwesomeAssertions) for assertion checks.
@@ -79,11 +87,18 @@ original.GetHashCode()
     .Be(expectedEquality, Reason());
 ```
 
-The `Reason()` method (prints the exact line number if an assertion fails) and the `context` variable are injected by the [test](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs) [below](#nunit-test-example).
+The `Reason()` method (which supplies the line number for assertion failure messages) and the `context` variable are injected by the [test](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs) [below](#nunit-test-example).
 
 ### NUnit Test Example
 
 The full NUnit test code can be found [here](https://github.com/i2van/CsvLINQPadDriver/blob/master/Tests/CsvLINQPadDriverTest/LPRunTests.cs).
+
+The example assumes the following layout:
+
+- The test project references the driver project, so the driver files are copied to the test build output folder.
+- The test build output folder is the driver build output folder with an additional `Tests` folder, e.g., the driver builds to `bin\$(Configuration)` and the test project sets `<OutputPath>..\..\bin\$(Configuration)\Tests</OutputPath>`. `InstallWithDepsJson` removes the `Tests` folder from the test build output folder path to find the driver dependencies JSON.
+
+For other layouts, use the `InstallWithDepsJson` overload that accepts a function returning the driver build output folder path.
 
 ```csharp
 [TestFixture]
@@ -214,7 +229,7 @@ public class LPRunTests
          ICsvDataContextDriverProperties driverProperties,
          int index)> ParallelizableTestsData() =>
         TestsData().AugmentWithFileIndex(
-            static testData => testData.linqScriptName,
+            static testData => Path.GetFileName(testData.linqScriptName),
             static (testData, index) => { testData.index = index; return testData; });
 }
 ```
@@ -247,7 +262,7 @@ This code compiles but fails at runtime with the `Could not load file or assembl
 </Target>
 ```
 
-You can avoid referencing the `LINQPad.Runtime.dll` assembly by using mocking framework facilities, e.g., with [Moq](https://github.com/moq/moq4) you can extract the `IDriverProperties` interface and set up driver properties as follows:
+You can avoid referencing the `LINQPad.Runtime.dll` assembly by using mocking framework facilities. For example, with [Moq](https://github.com/moq/moq4) you can extract the `IDriverProperties` interface and set up driver properties as follows:
 
 ```csharp
 var driverProperties = Mock.Of<IDriverProperties>(props =>

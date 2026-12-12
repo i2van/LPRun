@@ -91,14 +91,14 @@ public class LPRunException : Exception
     /// Rethrows the exception thrown by the asynchronous <paramref name="func"/> as an <see cref="LPRunException"/>. Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.
     /// </summary>
     /// <typeparam name="TResult">The <paramref name="func"/> result type.</typeparam>
-    /// <param name="func">The asynchronous <see cref="Func{T}"/> to execute, where TResult is a <see cref="Task{T}"/>.</param>
+    /// <param name="func">The asynchronous <see cref="Func{T}"/> to execute, which returns a <see cref="Task{T}"/> with a result of type TResult.</param>
     /// <returns>A task that represents the asynchronous result of the <see cref="Func{T}"/> call.</returns>
     /// <exception cref="LPRunException">Keeps the original exception as <see cref="P:System.Exception.InnerException"/>.</exception>
     internal static async Task<TResult> WrapAsync<TResult>(Func<Task<TResult>> func)
     {
         try
         {
-            return await func();
+            return await func().ConfigureAwait(false);
         }
         catch (Exception e)
         {

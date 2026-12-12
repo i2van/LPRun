@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 // ReSharper disable UnusedType.Global
 // ReSharper disable UnusedMember.Global
@@ -8,7 +7,7 @@ using System.Linq;
 namespace LPRun;
 
 /// <summary>
-/// Provides methods for manipulating test data.
+/// Provides a method for manipulating test data.
 /// </summary>
 public static class TestData
 {
@@ -24,14 +23,12 @@ public static class TestData
     {
         var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        return testData.Select(Augment);
-
-        T Augment(T data)
+        foreach (var data in testData)
         {
             var fileName = getFileName(data);
             names[fileName] = names.TryGetValue(fileName, out var index) ? ++index : 0;
 
-            return augmentTestData(data, index);
+            yield return augmentTestData(data, index);
         }
     }
 }
